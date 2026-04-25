@@ -138,9 +138,13 @@
 </template>
 
 <script setup>
-import { reactive, onMounted } from 'vue'
+import { reactive, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import serviceRecordApi from '@/api/serviceRecord'
+import { useUserStore } from '@/stores/user'
+
+const userStore = useUserStore()
+const currentUserId = computed(() => userStore.currentUser.id)
 
 const stats = reactive({
   totalHours: 0,
@@ -191,7 +195,7 @@ const getLevelType = (points) => {
 
 const loadStats = async () => {
   try {
-    const res = await serviceRecordApi.getStats(1)
+    const res = await serviceRecordApi.getStats(currentUserId.value)
     if (res.code === 200) {
       stats.totalHours = res.data.totalHours || 0
       stats.totalPoints = res.data.totalPoints || 0

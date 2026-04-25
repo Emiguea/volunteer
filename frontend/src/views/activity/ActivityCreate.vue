@@ -126,12 +126,16 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import activityApi from '@/api/activity'
+import { useUserStore } from '@/stores/user'
+import { ActivityStatus } from '@/constants'
 
 const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
 const formRef = ref(null)
 const isEdit = computed(() => !!route.params.id)
+const currentOrganizerId = computed(() => userStore.currentUser.id)
 
 const form = reactive({
   title: '',
@@ -141,7 +145,8 @@ const form = reactive({
   endTime: null,
   maxParticipants: 50,
   serviceHours: 4,
-  pointsPerHour: 10
+  pointsPerHour: 10,
+  status: ActivityStatus.DRAFT
 })
 
 const validateTime = (rule, value, callback) => {
@@ -219,7 +224,7 @@ const submitForm = async () => {
         router.push('/activities/list')
       }
     } else {
-      const res = await activityApi.create(data, 1)
+      const res = await activityApi.create(data, currentOrganizerId.value)
       if (res.code === 200) {
         ElMessage.success('保存成功')
         router.push('/activities/list')
@@ -236,7 +241,7 @@ const submitAndPublish = async () => {
   
   try {
     const data = { ...form }
-    const createRes = await activityApi.create(data, 1)
+    const createRes = await activityApi.create(data, currentOrganizerId.value)
     if (createRes.code === 200) {
       const publishRes = await activityApi.publish(createRes.data.id)
       if (publishRes.code === 200) {

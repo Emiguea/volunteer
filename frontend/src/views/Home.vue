@@ -143,15 +143,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import activityApi from '@/api/activity'
 import notificationApi from '@/api/notification'
 import serviceRecordApi from '@/api/serviceRecord'
+import { useUserStore } from '@/stores/user'
+import { ActivityStatusMap } from '@/constants'
 
 const router = useRouter()
+const userStore = useUserStore()
+
+const currentUserId = computed(() => userStore.currentUser.id)
 
 const loading = ref(false)
 const recentActivities = ref([])
@@ -170,25 +175,11 @@ const formatTime = (time) => {
 }
 
 const getStatusType = (status) => {
-  const map = {
-    DRAFT: 'info',
-    PUBLISHED: 'success',
-    ONGOING: 'warning',
-    COMPLETED: '',
-    CANCELLED: 'danger'
-  }
-  return map[status] || ''
+  return ActivityStatusMap[status]?.type || ''
 }
 
 const getStatusText = (status) => {
-  const map = {
-    DRAFT: '草稿',
-    PUBLISHED: '已发布',
-    ONGOING: '进行中',
-    COMPLETED: '已完成',
-    CANCELLED: '已取消'
-  }
-  return map[status] || status
+  return ActivityStatusMap[status]?.label || status
 }
 
 const getProgress = (row) => {
@@ -208,9 +199,9 @@ const loadData = async () => {
   try {
     const [activitiesRes, statsRes, notificationsRes, unreadRes] = await Promise.all([
       activityApi.getAvailable(),
-      serviceRecordApi.getStats(1),
-      notificationApi.getByUser(1),
-      notificationApi.getUnreadCount(1)
+      serviceRecordApi.getStats(currentUserId.value),
+      notificationApi.getByUser(currentUserId.value),
+      notificationApi.getUnreadCount(currentUserId.value)
     ])
     
     if (activitiesRes.code === 200) {

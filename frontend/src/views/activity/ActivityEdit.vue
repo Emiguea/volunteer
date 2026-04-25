@@ -117,6 +117,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import activityApi from '@/api/activity'
+import { ActivityStatus } from '@/constants'
 
 const router = useRouter()
 const route = useRoute()
@@ -131,7 +132,8 @@ const form = reactive({
   endTime: null,
   maxParticipants: 50,
   serviceHours: 4,
-  pointsPerHour: 10
+  pointsPerHour: 10,
+  status: ActivityStatus.DRAFT
 })
 
 const validateTime = (rule, value, callback) => {

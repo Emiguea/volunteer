@@ -106,10 +106,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import serviceRecordApi from '@/api/serviceRecord'
+import { useUserStore } from '@/stores/user'
+import { CertificateStatusMap } from '@/constants'
+
+const userStore = useUserStore()
+const currentUserId = computed(() => userStore.currentUser.id)
 
 const loading = ref(false)
 const records = ref([])
@@ -125,29 +130,19 @@ const formatTime = (time) => {
 }
 
 const getCertificateType = (status) => {
-  const map = {
-    NOT_GENERATED: 'info',
-    GENERATED: 'success',
-    SENT: 'success'
-  }
-  return map[status] || 'info'
+  return CertificateStatusMap[status]?.type || 'info'
 }
 
 const getCertificateText = (status) => {
-  const map = {
-    NOT_GENERATED: '未生成',
-    GENERATED: '已生成',
-    SENT: '已发送'
-  }
-  return map[status] || status
+  return CertificateStatusMap[status]?.label || status
 }
 
 const loadData = async () => {
   loading.value = true
   try {
     const [recordsRes, statsRes] = await Promise.all([
-      serviceRecordApi.getByUser(1),
-      serviceRecordApi.getStats(1)
+      serviceRecordApi.getByUser(currentUserId.value),
+      serviceRecordApi.getStats(currentUserId.value)
     ])
     
     if (recordsRes.code === 200) {

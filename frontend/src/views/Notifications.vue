@@ -49,6 +49,11 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import notificationApi from '@/api/notification'
+import { useUserStore } from '@/stores/user'
+import { NotificationTypeMap } from '@/constants'
+
+const userStore = useUserStore()
+const currentUserId = computed(() => userStore.currentUser.id)
 
 const loading = ref(false)
 const activeTab = ref('all')
@@ -67,37 +72,19 @@ const formatTime = (time) => {
 }
 
 const getTypeText = (type) => {
-  const map = {
-    REGISTRATION_APPROVED: '报名通过',
-    REGISTRATION_REJECTED: '报名拒绝',
-    ACTIVITY_STARTED: '活动开始',
-    ACTIVITY_COMPLETED: '活动完成',
-    CERTIFICATE_READY: '证书就绪',
-    POINTS_AWARDED: '积分到账',
-    SYSTEM_MESSAGE: '系统消息'
-  }
-  return map[type] || '系统消息'
+  return NotificationTypeMap[type]?.label || '系统消息'
 }
 
 const getTypeColor = (type) => {
-  const map = {
-    REGISTRATION_APPROVED: '#67C23A',
-    REGISTRATION_REJECTED: '#F56C6C',
-    ACTIVITY_STARTED: '#409EFF',
-    ACTIVITY_COMPLETED: '#909399',
-    CERTIFICATE_READY: '#E6A23C',
-    POINTS_AWARDED: '#67C23A',
-    SYSTEM_MESSAGE: '#909399'
-  }
-  return map[type] || '#909399'
+  return NotificationTypeMap[type]?.color || '#909399'
 }
 
 const loadNotifications = async () => {
   loading.value = true
   try {
     const [notifRes, countRes] = await Promise.all([
-      notificationApi.getByUser(1),
-      notificationApi.getUnreadCount(1)
+      notificationApi.getByUser(currentUserId.value),
+      notificationApi.getUnreadCount(currentUserId.value)
     ])
     
     if (notifRes.code === 200) {
@@ -159,7 +146,7 @@ const markAsRead = async (item) => {
 
 const markAllAsRead = async () => {
   try {
-    const res = await notificationApi.markAllAsRead(1)
+    const res = await notificationApi.markAllAsRead(currentUserId.value)
     if (res.code === 200) {
       ElMessage.success('已全部标记为已读')
       loadNotifications()

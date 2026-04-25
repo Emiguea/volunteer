@@ -59,14 +59,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import registrationApi from '@/api/registration'
+import { useUserStore } from '@/stores/user'
+import { RegistrationStatusMap } from '@/constants'
 
 const router = useRouter()
+const userStore = useUserStore()
 
+const currentUserId = computed(() => userStore.currentUser.id)
 const loading = ref(false)
 const registrations = ref([])
 
@@ -75,29 +79,17 @@ const formatTime = (time) => {
 }
 
 const getStatusType = (status) => {
-  const map = {
-    PENDING: 'warning',
-    APPROVED: 'success',
-    REJECTED: 'danger',
-    CANCELLED: 'info'
-  }
-  return map[status] || ''
+  return RegistrationStatusMap[status]?.type || ''
 }
 
 const getStatusText = (status) => {
-  const map = {
-    PENDING: '待审核',
-    APPROVED: '已通过',
-    REJECTED: '已拒绝',
-    CANCELLED: '已取消'
-  }
-  return map[status] || status
+  return RegistrationStatusMap[status]?.label || status
 }
 
 const loadRegistrations = async () => {
   loading.value = true
   try {
-    const res = await registrationApi.getByUser(1)
+    const res = await registrationApi.getByUser(currentUserId.value)
     if (res.code === 200) {
       registrations.value = res.data
     }
@@ -139,7 +131,7 @@ const cancelRegistration = async (row) => {
       type: 'warning'
     })
     
-    const res = await registrationApi.cancel(row.id, 1)
+    const res = await registrationApi.cancel(row.id, currentUserId.value)
     if (res.code === 200) {
       ElMessage.success('已取消报名')
       loadRegistrations()
